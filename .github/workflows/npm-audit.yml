@@ -1,0 +1,48 @@
+# Prüft package-lock.json gegen die GitHub Advisory Database, ohne etwas zu installieren.
+name: npm audit
+
+on:
+  workflow_call:
+    inputs:
+      omit-dev:
+        description: Nur die ausgelieferten Pakete prüfen, ohne devDependencies
+        type: boolean
+        default: false
+      audit-level:
+        description: Ab dieser Schwere schlägt die Prüfung fehl
+        type: string
+        default: moderate
+      node-version:
+        type: string
+        default: '26'
+      working-directory:
+        description: Ordner mit der package-lock.json
+        type: string
+        default: .
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: Prüfung
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: npm audit
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          AUDIT_LEVEL: ${{ inputs.audit-level }}
+          OMIT_DEV: ${{ inputs.omit-dev }}
+        run: |
+          args=(--audit-level="$AUDIT_LEVEL")
+          if [ "$OMIT_DEV" = true ]; then args+=(--omit=dev); fi
+          npm audit "${args[@]}"

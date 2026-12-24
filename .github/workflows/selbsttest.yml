@@ -1,0 +1,44 @@
+# Führt jeden gemeinsamen Workflow in der Fassung des Pull Requests einmal aus, bevor er mit dem
+# Merge für alle Repositorys gilt.
+name: Selbsttest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selbsttest-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql:
+    name: CodeQL
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+    with:
+      languages: '["actions"]'
+
+  gitleaks:
+    name: gitleaks
+    uses: ./.github/workflows/gitleaks.yml
+
+  npm-audit:
+    name: npm audit
+    uses: ./.github/workflows/npm-audit.yml
+    with:
+      omit-dev: true
+      working-directory: test/npm
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/dependency-review.yml
+    with:
+      allow-licenses: MIT

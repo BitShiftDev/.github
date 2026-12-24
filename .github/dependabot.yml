@@ -1,0 +1,15 @@
+# Hält die Actions der gemeinsamen Prüfungen aktuell, für alle Repositorys, die sie aufrufen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Neue Versionen erst nach einer Woche übernehmen: Gekaperte Releases fallen meist in den
+    # ersten Tagen auf.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

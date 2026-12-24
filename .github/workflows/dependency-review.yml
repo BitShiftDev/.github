@@ -1,0 +1,38 @@
+# Prüft, was ein Pull Request an Abhängigkeiten ändert. Läuft nur bei `pull_request`, der aufrufende
+# Job braucht also `if: github.event_name == 'pull_request'`.
+name: Dependency Review
+
+on:
+  workflow_call:
+    inputs:
+      fail-on-severity:
+        description: Ab dieser Schwere schlägt die Prüfung fehl
+        type: string
+        default: moderate
+      allow-licenses:
+        description: Erlaubte Lizenzen (SPDX), mit Komma getrennt. Leer heißt, Lizenzen nicht prüfen
+        type: string
+        default: ''
+      allow-dependencies-licenses:
+        description: Pakete (purl), deren Lizenz nicht geprüft wird, mit Komma getrennt
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Prüfung
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          allow-licenses: ${{ inputs.allow-licenses }}
+          allow-dependencies-licenses: ${{ inputs.allow-dependencies-licenses }}
